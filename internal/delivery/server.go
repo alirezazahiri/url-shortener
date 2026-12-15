@@ -42,3 +42,7 @@ func (s *Server) Start() {
 		panic("failed to start the server on port")
 	}
 }
+
+func (s *Server) RegisterRouteGroup(basepath string, handlers ...gin.HandlerFunc) *gin.RouterGroup {
+	return s.router.Group(basepath, handlers...)
+}
