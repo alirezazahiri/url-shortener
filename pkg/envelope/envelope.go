@@ -1,33 +1,40 @@
 package envelope
 
-import "encoding/json/v2"
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
 
 type Response struct {
-	Success bool           `json:"success"`
-	Data    map[string]any `json:"data"`
-	Error   string         `json:"error"`
+	Success bool        `json:"success"`
+	Data    interface{} `json:"data,omitempty"`
+	Error   *ErrorInfo  `json:"error,omitempty"`
+	Meta    *Meta       `json:"meta,omitempty"`
 }
 
-func structToMap(v any) (map[string]any, error) {
-	data, err := json.Marshal(v)
-	if err != nil {
-		return nil, err
-	}
-
-	var result map[string]any
-	err = json.Unmarshal(data, &result)
-
-	return result, err
+type ErrorInfo struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
 }
 
-func SuccessResponse(data any) Response {
-	obj, err := structToMap(data)
-	if err != nil {
-		return Response{Success: false, Error: err.Error()}
-	}
-	return Response{Success: true, Data: obj}
+type Meta struct {
+	Page       int `json:"page,omitempty"`
+	PerPage    int `json:"per_page,omitempty"`
+	Total      int `json:"total,omitempty"`
+	TotalPages int `json:"total_pages,omitempty"`
 }
 
-func ErrorResponse(err error) Response {
-	return Response{Success: false, Error: err.Error()}
+func OK(c *gin.Context, data interface{}) {
+	c.JSON(http.StatusOK, Response{
+		Success: true,
+		Data:    data,
+	})
+}
+
+func Fail(c *gin.Context, status int, code, message string) {
+	c.JSON(status, Response{
+		Success: false,
+		Error:   &ErrorInfo{Code: code, Message: message},
+	})
 }

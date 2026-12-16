@@ -30,16 +30,16 @@ func (ush *URLShortenerHandler) RegisterRoutes() {
 func (ush *URLShortenerHandler) shorten(c *gin.Context) {
 	var req urlshortenerdto.ShortenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, envelope.ErrorResponse(err))
+		envelope.Fail(c, 400, "BAD_REQUEST", "bad request")
 		return
 	}
 	// TODO: validate input url
 	res, err := ush.svc.Shorten(req.URL)
 	if err != nil {
-		c.JSON(500, envelope.ErrorResponse(err))
+		envelope.Fail(c, 500, "INVALID_URL", "invalid url")
 		return
 	}
-	c.JSON(201, envelope.SuccessResponse(urlshortenerdto.ShortenResponse{Code: res}))
+	envelope.OK(c, urlshortenerdto.ShortenResponse{Code: res})
 }
 
 func (ush *URLShortenerHandler) retrieve(c *gin.Context) {
@@ -50,8 +50,8 @@ func (ush *URLShortenerHandler) retrieve(c *gin.Context) {
 	}
 	res, err := ush.svc.Retrieve(req.Code)
 	if err != nil {
-		c.JSON(500, envelope.ErrorResponse(err))
+		envelope.Fail(c, 500, "INVALID_CODE", err.Error())
 		return
 	}
-	c.JSON(200, envelope.SuccessResponse(urlshortenerdto.RetrieveResponse{URL: res}))
+	envelope.OK(c, urlshortenerdto.RetrieveResponse{URL: res})
 }

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"url-shortener/internal/config"
+	"url-shortener/internal/idgen"
 	"url-shortener/internal/repository/urlshortenerrepo"
-	"url-shortener/pkg/idgen"
 )
 
 type Service struct {
