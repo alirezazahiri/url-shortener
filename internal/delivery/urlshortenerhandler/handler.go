@@ -1,7 +1,9 @@
 package urlshortenerhandler
 
 import (
+	"errors"
 	"url-shortener/internal/delivery"
+	"url-shortener/pkg/envelope"
 
 	"github.com/gin-gonic/gin"
 )
@@ -24,10 +26,10 @@ func (ush *URLShortenerHandler) RegisterRoutes() {
 
 func (ush *URLShortenerHandler) shorten(ctx *gin.Context) {
 	// TODO: implement me
-	ctx.JSON(501, gin.H{"message": "not implemented yet"})
+	ctx.JSON(501, envelope.ErrorResponse(errors.New("not implemented yet")))
 }
 
 func (ush *URLShortenerHandler) retrieve(ctx *gin.Context) {
 	// TODO: implement me
-	ctx.JSON(501, gin.H{"message": "not implemented yet"})
+	ctx.JSON(501, envelope.ErrorResponse(errors.New("not implemented yet")))
 }

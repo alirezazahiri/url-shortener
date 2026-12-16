@@ -10,8 +10,7 @@ func main() {
 	cfg := config.Load("config.yml")
 	server := delivery.NewServer(cfg)
 
-	urlshortenerhandler := urlshortenerhandler.New(server)
-	urlshortenerhandler.RegisterRoutes()
+	urlshortenerhandler.New(server).RegisterRoutes()
 
 	server.Start()
 }
