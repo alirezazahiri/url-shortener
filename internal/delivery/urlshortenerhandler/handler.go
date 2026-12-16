@@ -28,13 +28,14 @@ func (ush *URLShortenerHandler) RegisterRoutes() {
 }
 
 func (ush *URLShortenerHandler) shorten(c *gin.Context) {
+	ctx := c.Request.Context()
 	var req urlshortenerdto.ShortenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		envelope.Fail(c, 400, "BAD_REQUEST", "bad request")
 		return
 	}
 	// TODO: validate input url
-	res, err := ush.svc.Shorten(req.URL)
+	res, err := ush.svc.Shorten(ctx, req.URL)
 	if err != nil {
 		envelope.Fail(c, 500, "INVALID_URL", "invalid url")
 		return
@@ -43,12 +44,13 @@ func (ush *URLShortenerHandler) shorten(c *gin.Context) {
 }
 
 func (ush *URLShortenerHandler) retrieve(c *gin.Context) {
+	ctx := c.Request.Context()
 	code := c.Param("code")
-	// !NOTE: this seems unnecessary and I'm aware of it
+	// !NOTE: this seems unnecessary but its fine
 	req := urlshortenerdto.RetrieveRequest{
 		Code: code,
 	}
-	res, err := ush.svc.Retrieve(req.Code)
+	res, err := ush.svc.Retrieve(ctx, req.Code)
 	if err != nil {
 		envelope.Fail(c, 500, "INVALID_CODE", err.Error())
 		return

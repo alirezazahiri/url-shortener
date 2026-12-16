@@ -1,7 +1,11 @@
 package delivery
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"log"
+	"net/http"
 	"url-shortener/internal/config"
 
 	"github.com/gin-gonic/gin"
@@ -12,6 +16,7 @@ type Server struct {
 	router      *gin.Engine
 	routerGroup *gin.RouterGroup
 	v           string
+	httpServer  *http.Server
 }
 
 func NewServer(cfg config.Config, version string) *Server {
@@ -38,14 +43,24 @@ func (s *Server) init() {
 	}
 }
 
-func (s *Server) Start() {
+func (s *Server) Start(stop context.CancelFunc) {
 	s.routerGroup.GET("/healthcheck", Healthcheck)
 
 	addr := fmt.Sprintf(":%d", s.cfg.HTTPServer.Port)
 
-	if err := s.router.Run(addr); err != nil {
-		panic("failed to start the server on port")
+	s.httpServer = &http.Server{
+		Addr:    addr,
+		Handler: s.router,
 	}
+
+	if err := s.httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Printf("HTTP server failed %v", err)
+		stop()
+	}
+}
+
+func (s *Server) Shutdown(ctx context.Context) error {
+	return s.httpServer.Shutdown(ctx)
 }
 
 func (s *Server) RegisterRouteGroup(basepath string, handlers ...gin.HandlerFunc) *gin.RouterGroup {
