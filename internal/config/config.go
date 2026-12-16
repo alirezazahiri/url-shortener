@@ -9,8 +9,14 @@ type KMSConfig struct {
 	Tweak  string `koanf:"tweak"`
 }
 
+type RedisConfig struct {
+	IDRedis  string `koanf:"id_redis"`
+	URLRedis string `koanf:"url_redis"`
+}
+
 type Config struct {
-	Env        string           `koanf:"env"`
-	HTTPServer HTTPServerConfig `koanf:"http_server"`
-	KMSConfig  KMSConfig        `koanf:"kms"`
+	Env         string           `koanf:"env"`
+	HTTPServer  HTTPServerConfig `koanf:"http_server"`
+	KMSConfig   KMSConfig        `koanf:"kms"`
+	RedisConfig RedisConfig      `koanf:"redis"`
 }

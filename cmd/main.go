@@ -10,8 +10,10 @@ import (
 	"url-shortener/internal/delivery"
 	"url-shortener/internal/delivery/urlshortenerhandler"
 	"url-shortener/internal/idgen"
-	"url-shortener/internal/repository/urlshortenerrepo"
+	"url-shortener/internal/infrastructure/redisadapter"
 	"url-shortener/internal/service/urlshortenersvc"
+
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -25,13 +27,18 @@ func main() {
 	cfg := config.Load("config.yml")
 	server := delivery.NewServer(cfg, "v1")
 
+	idRedis := redis.NewClient(&redis.Options{Addr: cfg.RedisConfig.IDRedis})
+	urlRedis := redis.NewClient(&redis.Options{Addr: cfg.RedisConfig.URLRedis})
+
+	urlRepo := redisadapter.NewURLRepository(urlRedis)
+	idRepo := redisadapter.NewIDRangeManager(idRedis)
+
 	perm, _ := idgen.NewFF1Permutation([]byte(cfg.KMSConfig.Secret), []byte(cfg.KMSConfig.Tweak))
-	allocator := idgen.NewMemoryAllocator(0, 99999)
+	allocator, _ := idgen.NewRangeAllocator(idRepo, 5)
 	codec := idgen.NewBase62Codec()
 	idgen := idgen.NewGenerator(allocator, codec, perm)
 
-	urlshortenerrepo := urlshortenerrepo.New()
-	urlshortenersvc := urlshortenersvc.New(urlshortenerrepo, idgen)
+	urlshortenersvc := urlshortenersvc.New(urlRepo, idgen)
 	urlshortenerhandler.New(server, urlshortenersvc).RegisterRoutes()
 
 	go func() { server.Start(stop) }()

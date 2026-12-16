@@ -1,2 +1,6 @@
 http_server:
   port: 31494
+
+redis:
+  id_redis: localhost:6379
+  url_redis: localhost:6380
