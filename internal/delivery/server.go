@@ -8,15 +8,20 @@ import (
 )
 
 type Server struct {
-	cfg    config.Config
-	router *gin.Engine
+	cfg         config.Config
+	router      *gin.Engine
+	routerGroup *gin.RouterGroup
+	v           string
 }
 
-func NewServer(cfg config.Config) *Server {
+func NewServer(cfg config.Config, version string) *Server {
 	router := gin.Default()
+	routeGroup := router.Group(version)
 	srv := &Server{
-		cfg:    cfg,
-		router: router,
+		cfg:         cfg,
+		router:      router,
+		routerGroup: routeGroup,
+		v:           version,
 	}
 	srv.init()
 	return srv
@@ -34,7 +39,7 @@ func (s *Server) init() {
 }
 
 func (s *Server) Start() {
-	s.router.GET("/healthcheck", Healthcheck)
+	s.routerGroup.GET("/healthcheck", Healthcheck)
 
 	addr := fmt.Sprintf(":%d", s.cfg.HTTPServer.Port)
 
@@ -44,5 +49,5 @@ func (s *Server) Start() {
 }
 
 func (s *Server) RegisterRouteGroup(basepath string, handlers ...gin.HandlerFunc) *gin.RouterGroup {
-	return s.router.Group(basepath, handlers...)
+	return s.routerGroup.Group(basepath, handlers...)
 }

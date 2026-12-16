@@ -6,6 +6,7 @@ type HTTPServerConfig struct {
 
 type KMSConfig struct {
 	Secret string `koanf:"secret_key"`
+	Tweak  string `koanf:"tweak"`
 }
 
 type Config struct {
