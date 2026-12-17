@@ -5,6 +5,7 @@ import (
 	"url-shortener/internal/dto/urlshortenerdto"
 	"url-shortener/internal/service/urlshortenersvc"
 	"url-shortener/pkg/envelope"
+	"url-shortener/pkg/validation"
 
 	"github.com/gin-gonic/gin"
 )
@@ -34,10 +35,14 @@ func (ush *URLShortenerHandler) shorten(c *gin.Context) {
 		envelope.Fail(c, 400, "BAD_REQUEST", "bad request")
 		return
 	}
-	// TODO: validate input url
+	err := validation.ValidateURL(req.URL)
+	if err != nil {
+		envelope.Fail(c, 400, "INVALID_URL", "invalid url")
+		return
+	}
 	res, err := ush.svc.Shorten(ctx, req.URL)
 	if err != nil {
-		envelope.Fail(c, 500, "INVALID_URL", "invalid url")
+		envelope.Fail(c, 500, "FAILURE", "failed to shorten")
 		return
 	}
 	envelope.OK(c, urlshortenerdto.ShortenResponse{Code: res})

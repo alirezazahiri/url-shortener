@@ -28,7 +28,7 @@ func main() {
 	server := delivery.NewServer(cfg, "v1")
 
 	idRedis := redis.NewClient(&redis.Options{Addr: cfg.RedisConfig.IDRedis})
-	urlRedis := redis.NewClient(&redis.Options{Addr: cfg.RedisConfig.URLRedis})
+	urlRedis := redis.NewClusterClient(&redis.ClusterOptions{Addrs: cfg.RedisConfig.URLRedis})
 
 	urlRepo := redisadapter.NewURLRepository(urlRedis)
 	idRepo := redisadapter.NewIDRangeManager(idRedis)

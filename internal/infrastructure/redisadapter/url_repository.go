@@ -12,10 +12,10 @@ var (
 )
 
 type URLRepository struct {
-	cli *redis.Client
+	cli *redis.ClusterClient
 }
 
-func NewURLRepository(cli *redis.Client) *URLRepository {
+func NewURLRepository(cli *redis.ClusterClient) *URLRepository {
 	return &URLRepository{cli}
 }
 

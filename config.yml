@@ -3,4 +3,7 @@ http_server:
 
 redis:
   id_redis: localhost:6379
-  url_redis: localhost:6380
+  url_redis:
+    - localhost:7001
+    - localhost:7002
+    - localhost:7003

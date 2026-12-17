@@ -10,8 +10,8 @@ type KMSConfig struct {
 }
 
 type RedisConfig struct {
-	IDRedis  string `koanf:"id_redis"`
-	URLRedis string `koanf:"url_redis"`
+	IDRedis  string   `koanf:"id_redis"`
+	URLRedis []string `koanf:"url_redis"`
 }
 
 type Config struct {
