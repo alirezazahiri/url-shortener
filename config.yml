@@ -13,3 +13,18 @@ clickhouse:
   database: analytics
   username: app
   password:
+
+rabbitmq:
+  url: amqp://app:password@localhost:5672/
+
+  exchange: click.events
+  exchange_type: direct
+
+  queue: click.events.queue
+  routing_key: click.created
+
+  dlx: click.dlx
+  dlq: dlick.events.dlq
+  dlq_routing_key: click.failed
+
+  prefetch_count: 10

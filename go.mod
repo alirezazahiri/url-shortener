@@ -3,6 +3,7 @@ module url-shortener
 go 1.27.5
 
 require (
+	github.com/ClickHouse/clickhouse-go/v2 v2.52.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/joho/godotenv v1.5.1
 	github.com/knadh/koanf/parsers/yaml v1.1.1
@@ -10,12 +11,12 @@ require (
 	github.com/knadh/koanf/providers/file v1.2.1
 	github.com/knadh/koanf/v2 v2.4.1
 	github.com/moeghifar/mainecoon v0.2.3
+	github.com/rabbitmq/amqp091-go v1.17.0
 	github.com/redis/go-redis/v9 v9.24.1
 )
 
 require (
 	github.com/ClickHouse/ch-go v0.76.0 // indirect
-	github.com/ClickHouse/clickhouse-go/v2 v2.52.0 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.15.0 // indirect

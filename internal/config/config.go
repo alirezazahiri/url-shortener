@@ -21,10 +21,26 @@ type ClickhouseConfig struct {
 	Password string `koanf:"password"`
 }
 
+type RabbitMQConfig struct {
+	URL          string `koanf:"url"`
+	Exchange     string `koanf:"exchange"`
+	ExchangeType string `koanf:"exchange_type"`
+
+	Queue      string `koanf:"queue"`
+	RoutingKey string `koanf:"routing_key"`
+
+	DeadLetterExchange   string `koanf:"dlx"`
+	DeadLetterQueue      string `koanf:"dlq"`
+	DeadLetterRoutingKey string `koanf:"dlq_routing_key"`
+
+	PrefetchCount int `koanf:"prefetch_count"`
+}
+
 type Config struct {
 	Env              string           `koanf:"env"`
 	HTTPServer       HTTPServerConfig `koanf:"http_server"`
 	KMSConfig        KMSConfig        `koanf:"kms"`
 	RedisConfig      RedisConfig      `koanf:"redis"`
 	ClickhouseConfig ClickhouseConfig `koanf:"clickhouse"`
+	RabbitMQConfig   RabbitMQConfig   `koanf:"rabbitmq"`
 }

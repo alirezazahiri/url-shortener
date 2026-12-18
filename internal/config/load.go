@@ -37,6 +37,7 @@ func Load(configPath string) Config {
 		"kms.secret_key":      dotenv.Get("KMS_SECRET_KEY"),
 		"kms.tweak":           dotenv.Get("KMS_TWEAK"),
 		"clickhouse.password": dotenv.Get("CLICKHOUSE_PASSWORD"),
+		"rabbitmq.url":        dotenv.Get("RABBITMQ_URL"),
 	}, "."), nil)
 
 	if err != nil {
