@@ -1,6 +1,7 @@
 package urlshortenerhandler
 
 import (
+	"net/http"
 	"time"
 	"url-shortener/internal/delivery"
 	"url-shortener/internal/dto/urlshortenerdto"
@@ -64,5 +65,5 @@ func (ush *URLShortenerHandler) retrieve(c *gin.Context) {
 		envelope.Fail(c, 500, "INVALID_CODE", err.Error())
 		return
 	}
-	envelope.OK(c, urlshortenerdto.RetrieveResponse{URL: res})
+	c.Redirect(http.StatusTemporaryRedirect, res)
 }

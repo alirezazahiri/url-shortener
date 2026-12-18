@@ -3,6 +3,7 @@ package urlshortenersvc
 import (
 	"context"
 	"errors"
+	"log"
 	"time"
 	"url-shortener/internal/domain/click"
 	"url-shortener/internal/idgen"
@@ -46,12 +47,17 @@ func (s *Service) Retrieve(ctx context.Context, code string) (string, error) {
 	if err != nil {
 		return "", errors.New("url not available")
 	}
-	s.pub.Publish(ctx, click.Event{
+
+	event := click.Event{
 		ID:         uuid.NewString(),
 		ShortCode:  code,
 		OccurredAt: time.Now(),
 		// TODO: visitor-id could be read from the context once we add auth
 		VisitorID: "visitor-id",
-	})
+	}
+	if err := s.pub.Publish(ctx, event); err != nil {
+		log.Printf("failed to publish event [event: %v]", event)
+	}
+
 	return url, nil
 }
