@@ -2,9 +2,7 @@ package delivery
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"url-shortener/internal/config"
 
@@ -43,7 +41,7 @@ func (s *Server) init() {
 	}
 }
 
-func (s *Server) Start(stop context.CancelFunc) {
+func (s *Server) Start() error {
 	s.routerGroup.GET("/healthcheck", Healthcheck)
 
 	addr := fmt.Sprintf(":%d", s.cfg.HTTPServer.Port)
@@ -53,10 +51,7 @@ func (s *Server) Start(stop context.CancelFunc) {
 		Handler: s.router,
 	}
 
-	if err := s.httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Printf("HTTP server failed %v", err)
-		stop()
-	}
+	return s.httpServer.ListenAndServe()
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {

@@ -3,6 +3,7 @@ package urlshortenersvc
 import (
 	"context"
 	"errors"
+	"time"
 	"url-shortener/internal/idgen"
 	"url-shortener/internal/repository/urlshortenerrepo"
 )
@@ -19,12 +20,12 @@ func New(repo urlshortenerrepo.Repository, idgen idgen.Generator) *Service {
 	}
 }
 
-func (s *Service) Shorten(ctx context.Context, url string) (string, error) {
+func (s *Service) Shorten(ctx context.Context, url string, expiry time.Duration) (string, error) {
 	id, err := s.idgen.Generate(ctx)
 	if err != nil {
 		return "", err
 	}
-	err = s.repo.Save(ctx, id, url)
+	err = s.repo.Save(ctx, id, url, expiry)
 	if err != nil {
 		return "", errors.New("failed to store url")
 	}

@@ -1,6 +1,7 @@
 package urlshortenerhandler
 
 import (
+	"time"
 	"url-shortener/internal/delivery"
 	"url-shortener/internal/dto/urlshortenerdto"
 	"url-shortener/internal/service/urlshortenersvc"
@@ -40,7 +41,11 @@ func (ush *URLShortenerHandler) shorten(c *gin.Context) {
 		envelope.Fail(c, 400, "INVALID_URL", "invalid url")
 		return
 	}
-	res, err := ush.svc.Shorten(ctx, req.URL)
+	var expiry time.Duration
+	if req.Expiry > 0 {
+		expiry = req.Expiry * time.Second
+	}
+	res, err := ush.svc.Shorten(ctx, req.URL, expiry)
 	if err != nil {
 		envelope.Fail(c, 500, "FAILURE", "failed to shorten")
 		return
@@ -51,7 +56,6 @@ func (ush *URLShortenerHandler) shorten(c *gin.Context) {
 func (ush *URLShortenerHandler) retrieve(c *gin.Context) {
 	ctx := c.Request.Context()
 	code := c.Param("code")
-	// !NOTE: this seems unnecessary but its fine
 	req := urlshortenerdto.RetrieveRequest{
 		Code: code,
 	}

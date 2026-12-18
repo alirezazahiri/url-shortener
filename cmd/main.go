@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
+	"net/http"
 	"os/signal"
 	"syscall"
 	"time"
@@ -41,14 +43,27 @@ func main() {
 	urlshortenersvc := urlshortenersvc.New(urlRepo, idgen)
 	urlshortenerhandler.New(server, urlshortenersvc).RegisterRoutes()
 
-	go func() { server.Start(stop) }()
+	go func() {
+		if err := server.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("HTTP server failed %v", err)
+			stop()
+		}
+	}()
 
 	<-appCtx.Done()
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	log.Println("Shutting down gracefully")
+	stop()
+
+	shutdownCtx, cancel := context.WithTimeout(
+		context.Background(),
+		10*time.Second,
+	)
 	defer cancel()
 
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		log.Printf("HTTP shutdown failed: %w", err)
 	}
+
+	log.Println("Shutdown complete")
 }

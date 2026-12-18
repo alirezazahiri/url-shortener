@@ -3,6 +3,7 @@ package redisadapter
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -19,8 +20,8 @@ func NewURLRepository(cli *redis.ClusterClient) *URLRepository {
 	return &URLRepository{cli}
 }
 
-func (r *URLRepository) Save(ctx context.Context, id, url string) error {
-	return r.cli.Set(ctx, id, url, 0).Err()
+func (r *URLRepository) Save(ctx context.Context, id, url string, expiry time.Duration) error {
+	return r.cli.Set(ctx, id, url, expiry).Err()
 }
 
 func (r *URLRepository) Find(ctx context.Context, id string) (string, error) {
