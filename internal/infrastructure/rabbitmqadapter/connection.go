@@ -18,8 +18,9 @@ type Adapter struct {
 	publisherConfirms <-chan amqp.Confirmation
 	publisherReturns  <-chan amqp.Return
 
-	publishMu sync.Mutex
-	closeOnce sync.Once
+	publishMu  sync.Mutex
+	consumerMu sync.Mutex
+	closeOnce  sync.Once
 
 	cfg config.RabbitMQConfig
 }

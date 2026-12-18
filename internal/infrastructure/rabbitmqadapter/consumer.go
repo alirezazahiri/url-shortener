@@ -6,6 +6,10 @@ import (
 	"fmt"
 )
 
+type permanent interface {
+	Permanent() bool
+}
+
 type Handler func(
 	ctx context.Context,
 	body []byte,
@@ -18,6 +22,9 @@ func (a *Adapter) Consume(
 	if handler == nil {
 		return errors.New("consumer handler cannot be nil")
 	}
+
+	a.consumerMu.Lock()
+	defer a.consumerMu.Unlock()
 
 	prefetch := a.cfg.PrefetchCount
 	if prefetch <= 0 {
@@ -36,10 +43,10 @@ func (a *Adapter) Consume(
 		ctx,
 		a.cfg.Queue,
 		"",
-		false, // auto-ack: disabled
-		false, // exclusive
-		false, // no-local
-		false, // no-wait
+		false,
+		false,
+		false,
+		false,
 		nil,
 	)
 	if err != nil {
@@ -49,6 +56,7 @@ func (a *Adapter) Consume(
 	for {
 		select {
 		case <-ctx.Done():
+			fmt.Println("consumer is done")
 			return nil
 
 		case delivery, ok := <-deliveries:
@@ -61,42 +69,51 @@ func (a *Adapter) Consume(
 			}
 
 			if ctx.Err() != nil {
-				if err := delivery.Nack(false, true); err != nil {
-					return fmt.Errorf(
-						"requeue delivery during shutdown: %w",
-						err,
-					)
-				}
-
+				_ = delivery.Nack(false, true)
 				return nil
 			}
+			fmt.Println("consuming", string(delivery.Body))
+			processErr := handler(ctx, delivery.Body)
 
-			if err := handler(ctx, delivery.Body); err != nil {
-				if ctx.Err() != nil {
-					if nackErr := delivery.Nack(false, true); nackErr != nil {
-						return fmt.Errorf(
-							"requeue delivery during shutdown: %w",
-							nackErr,
-						)
-					}
-
-					return nil
-				}
-
-				if nackErr := delivery.Nack(false, false); nackErr != nil {
-					return fmt.Errorf(
-						"reject failed delivery: %w",
-						nackErr,
-					)
+			if processErr == nil {
+				if err := delivery.Ack(false); err != nil {
+					return fmt.Errorf("ack click event: %w", err)
 				}
 
 				continue
 			}
 
-			if err := delivery.Ack(false); err != nil {
+			if ctx.Err() != nil {
+				_ = delivery.Nack(false, true)
+				return nil
+			}
+
+			var permanentErr interface {
+				Permanent() bool
+			}
+
+			var publishErr error
+
+			if errors.As(processErr, &permanentErr) &&
+				permanentErr.Permanent() {
+				publishErr = a.deadLetter(
+					ctx,
+					delivery,
+					retryCount(delivery.Headers),
+				)
+			} else {
+				publishErr = a.retry(ctx, delivery)
+			}
+
+			if publishErr != nil {
+				// The replacement publication wasn't confirmed.
+				// Keep the original message recoverable.
+				_ = delivery.Nack(false, true)
+
 				return fmt.Errorf(
-					"acknowledge click delivery: %w",
-					err,
+					"handle failed click event: %w (processing error: %v)",
+					publishErr,
+					processErr,
 				)
 			}
 		}

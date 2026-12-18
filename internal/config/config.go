@@ -22,17 +22,23 @@ type ClickhouseConfig struct {
 }
 
 type RabbitMQConfig struct {
-	URL          string `koanf:"url"`
+	URL string `koanf:"url"`
+
 	Exchange     string `koanf:"exchange"`
 	ExchangeType string `koanf:"exchange_type"`
+	Queue        string `koanf:"queue"`
+	RoutingKey   string `koanf:"routing_key"`
 
-	Queue      string `koanf:"queue"`
-	RoutingKey string `koanf:"routing_key"`
+	RetryExchange   string `koanf:"retry_exchange"`
+	RetryQueue      string `koanf:"retry_queue"`
+	RetryRoutingKey string `koanf:"retry_routing_key"`
+	RetryDelayMs    int32  `koanf:"retry_delay_ms"`
 
 	DeadLetterExchange   string `koanf:"dlx"`
 	DeadLetterQueue      string `koanf:"dlq"`
-	DeadLetterRoutingKey string `koanf:"dlq_routing_key"`
+	DeadLetterRoutingKey string `koanf:"dl_routing_key"`
 
+	MaxRetries    int `koanf:"max_retries"`
 	PrefetchCount int `koanf:"prefetch_count"`
 }
 

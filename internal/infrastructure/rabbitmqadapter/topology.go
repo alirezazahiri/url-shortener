@@ -18,78 +18,102 @@ func (a *Adapter) DeclareTopology(
 	}
 
 	if cfg.Exchange == "" ||
+		cfg.ExchangeType == "" ||
 		cfg.Queue == "" ||
 		cfg.RoutingKey == "" ||
+		cfg.RetryExchange == "" ||
+		cfg.RetryQueue == "" ||
+		cfg.RetryRoutingKey == "" ||
 		cfg.DeadLetterExchange == "" ||
 		cfg.DeadLetterQueue == "" ||
 		cfg.DeadLetterRoutingKey == "" {
-		return errors.New("rabbitmq topology configuration is incomplete")
+		return errors.New("incomplete rabbitmq topology configuration")
+	}
+
+	if cfg.RetryDelayMs <= 0 {
+		return errors.New("retry delay must be positive")
 	}
 
 	ch := a.consumerChannel
 
+	// Main exchange.
 	if err := ch.ExchangeDeclare(
 		cfg.Exchange,
 		cfg.ExchangeType,
-		true,  // durable
-		false, // auto-delete
-		false, // internal
-		false, // no-wait
-		nil,
+		true, false, false, false, nil,
 	); err != nil {
-		return fmt.Errorf("declare click exchange: %w", err)
+		return fmt.Errorf("declare main exchange: %w", err)
 	}
 
+	// Retry exchange.
+	if err := ch.ExchangeDeclare(
+		cfg.RetryExchange,
+		"direct",
+		true, false, false, false, nil,
+	); err != nil {
+		return fmt.Errorf("declare retry exchange: %w", err)
+	}
+
+	// Dead-letter exchange.
 	if err := ch.ExchangeDeclare(
 		cfg.DeadLetterExchange,
 		"direct",
-		true,
-		false,
-		false,
-		false,
-		nil,
+		true, false, false, false, nil,
 	); err != nil {
 		return fmt.Errorf("declare dead-letter exchange: %w", err)
 	}
 
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-
-	args := amqp.Table{
-		"x-dead-letter-exchange":    cfg.DeadLetterExchange,
-		"x-dead-letter-routing-key": cfg.DeadLetterRoutingKey,
-	}
-
-	queue, err := ch.QueueDeclare(
+	// Main queue.
+	mainQueue, err := ch.QueueDeclare(
 		cfg.Queue,
-		true,  // durable
-		false, // auto-delete
-		false, // exclusive
-		false, // no-wait
-		args,
+		true, false, false, false,
+		amqp.Table{
+			"x-dead-letter-exchange":    cfg.DeadLetterExchange,
+			"x-dead-letter-routing-key": cfg.DeadLetterRoutingKey,
+		},
 	)
 	if err != nil {
-		return fmt.Errorf("declare click queue: %w", err)
+		return fmt.Errorf("declare main queue: %w", err)
 	}
 
 	if err := ch.QueueBind(
-		queue.Name,
+		mainQueue.Name,
 		cfg.RoutingKey,
 		cfg.Exchange,
 		false,
 		nil,
 	); err != nil {
-		return fmt.Errorf("bind click queue: %w", err)
+		return fmt.Errorf("bind main queue: %w", err)
 	}
 
-	dlq, err := ch.QueueDeclare(
-		cfg.DeadLetterQueue,
-		true,
-		false,
-		false,
+	// Retry queue.
+	retryQueue, err := ch.QueueDeclare(
+		cfg.RetryQueue,
+		true, false, false, false,
+		amqp.Table{
+			"x-message-ttl":             cfg.RetryDelayMs,
+			"x-dead-letter-exchange":    cfg.Exchange,
+			"x-dead-letter-routing-key": cfg.RoutingKey,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("declare retry queue: %w", err)
+	}
+
+	if err := ch.QueueBind(
+		retryQueue.Name,
+		cfg.RetryRoutingKey,
+		cfg.RetryExchange,
 		false,
 		nil,
+	); err != nil {
+		return fmt.Errorf("bind retry queue: %w", err)
+	}
+
+	// Dead-letter queue.
+	dlq, err := ch.QueueDeclare(
+		cfg.DeadLetterQueue,
+		true, false, false, false, nil,
 	)
 	if err != nil {
 		return fmt.Errorf("declare dead-letter queue: %w", err)

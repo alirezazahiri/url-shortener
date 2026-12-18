@@ -19,12 +19,17 @@ rabbitmq:
 
   exchange: click.events
   exchange_type: direct
-
   queue: click.events.queue
   routing_key: click.created
 
+  retry_exchange: click.retry
+  retry_queue: click.events.retry
+  retry_routing_key: click.retry
+  retry_delay_ms: 5000
+
   dlx: click.dlx
   dlq: dlick.events.dlq
-  dlq_routing_key: click.failed
+  dl_routing_key: click.failed
 
+  max_retries: 3
   prefetch_count: 10

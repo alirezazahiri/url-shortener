@@ -14,7 +14,3 @@ type Repository interface {
 		shortCode string,
 	) (uint64, error)
 }
-
-type Publisher interface {
-	Publish(ctx context.Context, event click.Event) error
-}

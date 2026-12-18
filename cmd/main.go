@@ -11,9 +11,8 @@ import (
 	"url-shortener/internal/config"
 	"url-shortener/internal/delivery"
 	"url-shortener/internal/delivery/urlshortenerhandler"
-	"url-shortener/internal/domain/click"
 	"url-shortener/internal/idgen"
-	"url-shortener/internal/infrastructure/clickhouseadapter"
+	"url-shortener/internal/infrastructure/rabbitmqadapter"
 	"url-shortener/internal/infrastructure/redisadapter"
 	"url-shortener/internal/service/urlshortenersvc"
 
@@ -31,6 +30,15 @@ func main() {
 	cfg := config.Load("config.yml")
 	server := delivery.NewServer(cfg, "v1")
 
+	rabbitmqadapter, err := rabbitmqadapter.New(cfg.RabbitMQConfig)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rabbitmqadapter.Close()
+
+	publisher := rabbitmqadapter
+
 	idRedis := redis.NewClient(&redis.Options{Addr: cfg.RedisConfig.IDRedis})
 	urlRedis := redis.NewClusterClient(&redis.ClusterOptions{Addrs: cfg.RedisConfig.URLRedis})
 
@@ -42,20 +50,8 @@ func main() {
 	codec := idgen.NewBase62Codec()
 	idgen := idgen.NewGenerator(allocator, codec, perm)
 
-	urlshortenersvc := urlshortenersvc.New(urlRepo, idgen)
+	urlshortenersvc := urlshortenersvc.New(urlRepo, idgen, publisher)
 	urlshortenerhandler.New(server, urlshortenersvc).RegisterRoutes()
-
-	clickhouseadapter, err := clickhouseadapter.New(appCtx, cfg.ClickhouseConfig)
-
-	if err != nil {
-		stop()
-		log.Printf("failed to connect to clickhouse")
-	}
-	defer clickhouseadapter.Close()
-
-	if err := clickhouseadapter.EnsureSchema(appCtx); err != nil {
-		log.Fatal(err)
-	}
 
 	go func() {
 		if err := server.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {

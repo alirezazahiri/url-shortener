@@ -15,16 +15,8 @@ func (a *Adapter) Publish(
 	ctx context.Context,
 	event click.Event,
 ) error {
-	if event.ID == "" {
-		return errors.New("click event ID cannot be empty")
-	}
-
-	if event.ShortCode == "" {
-		return errors.New("short code cannot be empty")
-	}
-
-	if event.OccurredAt.IsZero() {
-		return errors.New("click event timestamp cannot be zero")
+	if event.ID == "" || event.ShortCode == "" || event.OccurredAt.IsZero() {
+		return errors.New("invalid click event")
 	}
 
 	body, err := json.Marshal(event)
@@ -32,6 +24,25 @@ func (a *Adapter) Publish(
 		return fmt.Errorf("marshal click event: %w", err)
 	}
 
+	return a.publishConfirmed(
+		ctx,
+		a.cfg.Exchange,
+		a.cfg.RoutingKey,
+		amqp.Publishing{
+			ContentType:  "application/json",
+			DeliveryMode: amqp.Persistent,
+			MessageId:    event.ID,
+			Body:         body,
+		},
+	)
+}
+
+func (a *Adapter) publishConfirmed(
+	ctx context.Context,
+	exchange string,
+	routingKey string,
+	publishing amqp.Publishing,
+) error {
 	a.publishMu.Lock()
 	defer a.publishMu.Unlock()
 
@@ -39,60 +50,50 @@ func (a *Adapter) Publish(
 		return err
 	}
 
-	err = a.publisherChannel.PublishWithContext(
+	err := a.publisherChannel.PublishWithContext(
 		ctx,
-		"click.events",
-		"click.created",
-		true,  // mandatory
-		false, // immediate (deprecated/unused)
-		amqp.Publishing{
-			ContentType:  "application/json",
-			DeliveryMode: amqp.Persistent,
-			Body:         body,
-		},
+		exchange,
+		routingKey,
+		true,
+		false,
+		publishing,
 	)
 	if err != nil {
-		return fmt.Errorf("publish click event: %w", err)
+		return fmt.Errorf("publish message: %w", err)
 	}
-
-	var returned *amqp.Return
 
 	for {
 		select {
 		case ret, ok := <-a.publisherReturns:
 			if !ok {
-				return errors.New("rabbitmq return channel closed")
+				return errors.New("publisher return channel closed")
 			}
 
-			returned = &ret
+			return fmt.Errorf(
+				"unroutable message: exchange=%s routing_key=%s",
+				ret.Exchange,
+				ret.RoutingKey,
+			)
 
 		case confirmation, ok := <-a.publisherConfirms:
 			if !ok {
-				return errors.New("rabbitmq confirmation channel closed")
+				return errors.New("publisher confirmation channel closed")
 			}
 
 			if !confirmation.Ack {
-				return errors.New("rabbitmq negatively acknowledged message")
+				return errors.New("message negatively acknowledged")
 			}
 
-			if returned != nil {
-				return fmt.Errorf(
-					"click event was unroutable: exchange=%s routing_key=%s",
-					returned.Exchange,
-					returned.RoutingKey,
-				)
-			}
-
-			// Check for a return notification that may have
-			// arrived immediately before the confirmation.
+			// RabbitMQ sends a return before the confirm
+			// for an unroutable mandatory publication.
 			select {
 			case ret, ok := <-a.publisherReturns:
 				if !ok {
-					return errors.New("rabbitmq return channel closed")
+					return errors.New("publisher return channel closed")
 				}
 
 				return fmt.Errorf(
-					"click event was unroutable: exchange=%s routing_key=%s",
+					"unroutable message: exchange=%s routing_key=%s",
 					ret.Exchange,
 					ret.RoutingKey,
 				)
@@ -102,8 +103,9 @@ func (a *Adapter) Publish(
 			return nil
 
 		case <-ctx.Done():
-			// The broker may already have accepted the message.
-			// Do not reuse this channel with an outstanding confirm.
+			// The publication outcome is now ambiguous.
+			// Retire this channel rather than risk consuming
+			// a stale confirmation for another message.
 			_ = a.publisherChannel.Close()
 
 			return fmt.Errorf(
