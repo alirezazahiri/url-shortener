@@ -7,3 +7,9 @@ redis:
     - localhost:7001
     - localhost:7002
     - localhost:7003
+
+clickhouse:
+  address: localhost:9000
+  database: analytics
+  username: app
+  password:

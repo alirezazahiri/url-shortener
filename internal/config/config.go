@@ -14,9 +14,17 @@ type RedisConfig struct {
 	URLRedis []string `koanf:"url_redis"`
 }
 
+type ClickhouseConfig struct {
+	Address  string `koanf:"address"`
+	Database string `koanf:"database"`
+	Username string `koanf:"username"`
+	Password string `koanf:"password"`
+}
+
 type Config struct {
-	Env         string           `koanf:"env"`
-	HTTPServer  HTTPServerConfig `koanf:"http_server"`
-	KMSConfig   KMSConfig        `koanf:"kms"`
-	RedisConfig RedisConfig      `koanf:"redis"`
+	Env              string           `koanf:"env"`
+	HTTPServer       HTTPServerConfig `koanf:"http_server"`
+	KMSConfig        KMSConfig        `koanf:"kms"`
+	RedisConfig      RedisConfig      `koanf:"redis"`
+	ClickhouseConfig ClickhouseConfig `koanf:"clickhouse"`
 }

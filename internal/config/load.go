@@ -33,9 +33,10 @@ func Load(configPath string) Config {
 
 	// highest precedence -> overwrite variables with what's inside .env file
 	err = k.Load(confmap.Provider(map[string]any{
-		"env":            dotenv.Get("ENV"),
-		"kms.secret_key": dotenv.Get("KMS_SECRET_KEY"),
-		"kms.tweak":      dotenv.Get("KMS_TWEAK"),
+		"env":                 dotenv.Get("ENV"),
+		"kms.secret_key":      dotenv.Get("KMS_SECRET_KEY"),
+		"kms.tweak":           dotenv.Get("KMS_TWEAK"),
+		"clickhouse.password": dotenv.Get("CLICKHOUSE_PASSWORD"),
 	}, "."), nil)
 
 	if err != nil {

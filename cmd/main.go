@@ -11,7 +11,9 @@ import (
 	"url-shortener/internal/config"
 	"url-shortener/internal/delivery"
 	"url-shortener/internal/delivery/urlshortenerhandler"
+	"url-shortener/internal/domain/click"
 	"url-shortener/internal/idgen"
+	"url-shortener/internal/infrastructure/clickhouseadapter"
 	"url-shortener/internal/infrastructure/redisadapter"
 	"url-shortener/internal/service/urlshortenersvc"
 
@@ -42,6 +44,18 @@ func main() {
 
 	urlshortenersvc := urlshortenersvc.New(urlRepo, idgen)
 	urlshortenerhandler.New(server, urlshortenersvc).RegisterRoutes()
+
+	clickhouseadapter, err := clickhouseadapter.New(appCtx, cfg.ClickhouseConfig)
+
+	if err != nil {
+		stop()
+		log.Printf("failed to connect to clickhouse")
+	}
+	defer clickhouseadapter.Close()
+
+	if err := clickhouseadapter.EnsureSchema(appCtx); err != nil {
+		log.Fatal(err)
+	}
 
 	go func() {
 		if err := server.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {

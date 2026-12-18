@@ -278,6 +278,25 @@ services:
           redis-url-6:7006 \
           --cluster-replicas 1 \
           --cluster-yes
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.9-alpine
+    container_name: clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_USER: app
+      CLICKHOUSE_PASSWORD: ${USN_CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
 
 networks:
   url-cluster:
@@ -291,3 +310,5 @@ volumes:
   redis_url_4_data:
   redis_url_5_data:
   redis_url_6_data:
+  clickhouse_data:
+  clickhouse_logs:
