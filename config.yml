@@ -28,7 +28,7 @@ rabbitmq:
   retry_delay_ms: 5000
 
   dlx: click.dlx
-  dlq: dlick.events.dlq
+  dlq: click.events.dlq
   dl_routing_key: click.failed
 
   max_retries: 3

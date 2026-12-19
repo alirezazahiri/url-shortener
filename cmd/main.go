@@ -33,7 +33,7 @@ func main() {
 	rabbitmqadapter, err := rabbitmqadapter.New(cfg.RabbitMQConfig)
 
 	if err != nil {
-		log.Fatal(err)
+		log.Println(err)
 	}
 	defer rabbitmqadapter.Close()
 

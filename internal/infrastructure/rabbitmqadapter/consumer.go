@@ -88,9 +88,7 @@ func (a *Adapter) Consume(
 				return nil
 			}
 
-			var permanentErr interface {
-				Permanent() bool
-			}
+			var permanentErr permanent
 
 			var publishErr error
 
